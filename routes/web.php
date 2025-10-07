@@ -1,0 +1,70 @@
+<?php
+
+use App\Http\Controllers\Admin\ProfileController;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\CompanyController;
+use App\Http\Controllers\Admin\EmployeeController;
+use App\Http\Controllers\Admin\RoleController;
+
+
+
+Route::get('/', function () {
+    return view('welcome');
+});
+
+Route::get('/dashboard', function () {
+    return view('dashboard');
+})->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+});
+
+Route::prefix('admin')->middleware(['auth'])->group(function () {
+
+   Route::get('profile', [ProfileController::class, 'show'])->name('admin.profile.show');
+
+    // Company routes
+    Route::get('settings/company', [CompanyController::class, 'show'])->name('company.show');
+    Route::get('settings/company/edit', [CompanyController::class, 'edit'])->name('company.edit');
+    Route::post('settings/company/edit', [CompanyController::class, 'update'])->name('company.update');
+
+    // Employee routes
+    Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
+    Route::get('/employees/create', [EmployeeController::class, 'create'])->name('employees.create');
+    Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
+    Route::get('/employees/{employee}/edit', [EmployeeController::class, 'edit'])->name('employees.edit');
+    Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
+    Route::delete('/employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
+
+    //role routes
+    Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
+    Route::get('roles/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit');
+    
+    Route::put('admin/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
+
+    // Change Password
+    
+
+    Route::get('change-password', [ProfileController::class, 'showChangePasswordForm'])
+        ->name('profile.change-password');
+
+    // Handle Change Password submission
+    Route::post('change-password', [ProfileController::class, 'updatePassword'])
+        ->name('profile.update-password'); 
+
+
+        
+
+}); 
+
+
+
+
+
+
+
+require __DIR__.'/auth.php'; 
