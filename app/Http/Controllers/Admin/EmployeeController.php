@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Employee;
 use App\Models\User;
+use App\Imports\EmployeesImport;
+use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Hash;
 
 class EmployeeController extends Controller
@@ -13,7 +15,7 @@ class EmployeeController extends Controller
     // List all employees
     public function index()
     {
-        $employees = Employee::with('company')->get();
+        $employees = Employee::with(['company', 'user'])->get();
         return view('admin.employees.index', compact('employees'));
     }
 
@@ -30,6 +32,7 @@ class EmployeeController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'mobile_number' => 'nullable|string|max:15',
+            'landline_number' => 'nullable|string|max:15', // Added landline_number validation
             'company_id' => 'nullable|exists:companies,id',
             'address' => 'nullable|string',
             'employee_code' => 'nullable|string|max:50',
@@ -43,7 +46,7 @@ class EmployeeController extends Controller
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
-            'password' => Hash::make('defaultPassword123'), // default password
+            'password' => Hash::make('password123'), // default password
         ]);
 
         // Assign selected role via Spatie
@@ -81,6 +84,7 @@ class EmployeeController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . $employee->user_id,
             'mobile_number' => 'nullable|string|max:15',
+            'landline_number' => 'nullable|string|max:15', // Added landline_number validation
             'company_id' => 'nullable|exists:companies,id',
             'address' => 'nullable|string',
             'employee_code' => 'nullable|string|max:50',
@@ -109,11 +113,12 @@ class EmployeeController extends Controller
         // Sync role using Spatie
         $employee->user->syncRoles($request->role ?? $employee->user->getRoleNames()->first());
 
-        // Update employee record
+        // Update employee record - Added landline_number
         $employee->update([
             'name' => $request->name,
             'email' => $request->email,
             'mobile_number' => $request->mobile_number,
+            'landline_number' => $request->landline_number, // Added this line
             'company_id' => $request->company_id,
             'address' => $request->address,
             'employee_code' => $request->employee_code,
@@ -133,5 +138,30 @@ class EmployeeController extends Controller
         $employee->delete();
 
         return redirect()->route('employees.index')->with('success', 'Employee deleted successfully.');
+    }
+    
+    // Import employees from Excel
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls,csv'
+        ]);
+
+        try {
+            Excel::import(new EmployeesImport, $request->file('file'));
+            
+            // Check if we have import results in session
+            $importResult = session('import_result');
+            
+            if ($importResult) {
+                $message = "Import completed! Success: {$importResult['success']}, Errors: {$importResult['errors']}";
+                return redirect()->back()->with('success', $message);
+            }
+            
+            return redirect()->back()->with('success', 'Employees imported successfully!');
+            
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', 'Error importing employees: ' . $e->getMessage());
+        }
     }
 }
