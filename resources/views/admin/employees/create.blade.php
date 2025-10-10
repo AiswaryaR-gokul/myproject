@@ -93,13 +93,16 @@
                     </div>
                     <div class="col-md-6">
                         <div class="form-group">
-                            <label>Role *</label>
-                            <select name="role" class="form-control" required>
-                                <option value="employee" {{ old('role') == 'employee' ? 'selected' : '' }}>Employee</option>
-                                <option value="manager" {{ old('role') == 'manager' ? 'selected' : '' }}>Manager</option>
-                                <option value="admin" {{ old('role') == 'admin' ? 'selected' : '' }}>Admin</option>
-                            </select>
-                        </div>
+                          <label>Role *</label>
+    <select name="role" class="form-control" required>
+        <option value="employee" {{ old('role') == 'employee' ? 'selected' : '' }}>Employee</option>
+        <option value="manager" {{ old('role') == 'manager' ? 'selected' : '' }}>Manager</option>
+        <option value="hr" {{ old('role') == 'hr' ? 'selected' : '' }}>HR</option>
+        <option value="supervisor" {{ old('role') == 'supervisor' ? 'selected' : '' }}>Supervisor</option>
+        <option value="accountant" {{ old('role') == 'accountant' ? 'selected' : '' }}>Accountant</option>
+        <option value="admin" {{ old('role') == 'admin' ? 'selected' : '' }}>Admin</option>
+    </select>
+</div>
                     </div>
                 </div>
             </div>

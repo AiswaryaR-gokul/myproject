@@ -38,6 +38,8 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
     Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
     Route::delete('/employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
     
+    Route::get('/employees/datatable', [EmployeeController::class, 'datatable'])->name('employees.datatable');
+
     // ADD THIS IMPORT ROUTE - FIX FOR THE ERROR
     Route::post('/employees/import', [EmployeeController::class, 'import'])->name('employees.import');
 

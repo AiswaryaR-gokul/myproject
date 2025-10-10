@@ -9,14 +9,14 @@ use App\Models\User;
 use App\Imports\EmployeesImport;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Hash;
+use Yajra\DataTables\Facades\DataTables;
 
 class EmployeeController extends Controller
 {
     // List all employees
     public function index()
     {
-        $employees = Employee::with(['company', 'user'])->get();
-        return view('admin.employees.index', compact('employees'));
+        return view('admin.employees.index');
     }
 
     // Show form to create a new employee
@@ -32,21 +32,21 @@ class EmployeeController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'mobile_number' => 'nullable|string|max:15',
-            'landline_number' => 'nullable|string|max:15', // Added landline_number validation
+            'landline_number' => 'nullable|string|max:15',
             'company_id' => 'nullable|exists:companies,id',
             'address' => 'nullable|string',
             'employee_code' => 'nullable|string|max:50',
             'designation_id' => 'nullable|integer',
             'department_id' => 'nullable|integer',
             'doj' => 'nullable|date',
-            'role' => 'nullable|in:admin,manager,employee',
+            'role' => 'nullable|in:admin,manager,employee,hr,supervisor,accountant',
         ]);
 
         // Create linked user
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
-            'password' => Hash::make('password123'), // default password
+            'password' => Hash::make('password123'),
         ]);
 
         // Assign selected role via Spatie
@@ -84,7 +84,7 @@ class EmployeeController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . $employee->user_id,
             'mobile_number' => 'nullable|string|max:15',
-            'landline_number' => 'nullable|string|max:15', // Added landline_number validation
+            'landline_number' => 'nullable|string|max:15',
             'company_id' => 'nullable|exists:companies,id',
             'address' => 'nullable|string',
             'employee_code' => 'nullable|string|max:50',
@@ -93,7 +93,7 @@ class EmployeeController extends Controller
             'doj' => 'nullable|date',
             'status' => 'required|boolean',
             'password' => 'nullable|string|min:8|confirmed',
-            'role' => 'nullable|in:admin,manager,employee',
+            'role' => 'nullable|in:admin,manager,employee,hr,supervisor,accountant',
         ]);
 
         // Prepare user update data
@@ -113,12 +113,12 @@ class EmployeeController extends Controller
         // Sync role using Spatie
         $employee->user->syncRoles($request->role ?? $employee->user->getRoleNames()->first());
 
-        // Update employee record - Added landline_number
+        // Update employee record
         $employee->update([
             'name' => $request->name,
             'email' => $request->email,
             'mobile_number' => $request->mobile_number,
-            'landline_number' => $request->landline_number, // Added this line
+            'landline_number' => $request->landline_number,
             'company_id' => $request->company_id,
             'address' => $request->address,
             'employee_code' => $request->employee_code,
@@ -138,6 +138,27 @@ class EmployeeController extends Controller
         $employee->delete();
 
         return redirect()->route('employees.index')->with('success', 'Employee deleted successfully.');
+    }
+
+    // DataTable for employee listing
+    public function datatable(Request $request)
+    {
+        $employees = Employee::with(['company', 'user.roles'])->select('employees.*');
+
+        return DataTables::eloquent($employees)
+            ->addColumn('role_name', function($employee) {
+                return $employee->user->getRoleNames()->first() ?? 'N/A';
+            })
+            ->addColumn('action', function($employee) {
+                return ''; // Handled in JavaScript for security
+            })
+            ->filterColumn('role_name', function($query, $keyword) {
+                $query->whereHas('user.roles', function($q) use ($keyword) {
+                    $q->where('name', 'like', "%{$keyword}%");
+                });
+            })
+            ->rawColumns(['status', 'action'])
+            ->make(true);
     }
     
     // Import employees from Excel

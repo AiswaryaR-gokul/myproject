@@ -28,9 +28,12 @@
     <div class="row mb-3">
         <div class="col-md-6">
             <a href="{{ route('employees.create') }}" class="btn btn-primary">Add Employee</a>
+            <a href="{{ route('profile.download-pdf') }}" class="btn btn-success ml-2">
+                <i class="fas fa-download"></i> Download My Profile
+            </a>
         </div>
         <div class="col-md-6 text-right">
-            <button type="button" class="btn btn-success" data-toggle="modal" data-target="#importModal">
+            <button type="button" class="btn btn-info" data-toggle="modal" data-target="#importModal">
                 Import Employees
             </button>
         </div>
@@ -58,16 +61,14 @@
                         </div>
                         <div class="alert alert-info">
                             <strong>Excel Format Required:</strong><br>
-                            - Name (required)<br>
-                            - Email (required)<br>
-                            - Password (optional - default will be set)<br>
-                            - Employee Code (optional)<br>
-                            - Company ID (optional)<br>
-                            - Address (optional)<br>
-                            - Mobile Number (optional)<br>
-                            - Landline Number (optional)<br>
-                            - DOJ (optional - date)<br>
-                            - Status (optional - default: 1)
+                            - name (required)<br>
+                            - email (required)<br>
+                            - mobile_number (optional)<br>
+                            - company_id (required - use Company Name like "Hexcent Pvt Ltd")<br>
+                            - role (optional - admin, manager, employee)<br>
+                            - address (optional)<br>
+                            - landline_number (optional)<br>
+                            - status (optional - 1 for active, 0 for inactive)
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -81,7 +82,7 @@
 
     <div class="card">
         <div class="card-body">
-            <table class="table table-bordered table-striped">
+            <table id="employees-table" class="table table-bordered table-striped" style="width:100%">
                 <thead>
                     <tr>
                         <th>ID</th>
@@ -95,42 +96,112 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach($employees as $employee)
-                    <tr>
-                        <td>{{ $employee->id }}</td>
-                        <td>{{ $employee->name }}</td>
-                        <td>{{ $employee->email }}</td>
-                        <td>{{ $employee->mobile_number }}</td>
-                        <td>{{ $employee->company?->company_name }}</td>
-                        <td>{{ $employee->user->getRoleNames()->first() ?? 'N/A' }}</td>
-                        <td>
-                            <span class="badge badge-{{ $employee->status ? 'success' : 'danger' }}">
-                                {{ $employee->status ? 'Active' : 'Inactive' }}
-                            </span>
-                        </td>
-                        <td>
-                            @can('edit employees')
-                            <a href="{{ route('employees.edit', $employee->id) }}" class="btn btn-sm btn-warning">Edit</a>
-                            @endcan
-                        </td>
-                    </tr>
-                    @endforeach
+                    <!-- Data will be loaded via AJAX -->
                 </tbody>
             </table>
         </div>
     </div>
 
     <div style="text-align:center; margin-top: 20px;">
-        <a href="{{ route('dashboard') }}" class="btn btn-outline-primary">Back</a>
+        <a href="{{ route('dashboard') }}" class="btn btn-outline-primary">Back to Dashboard</a>
     </div>
 @stop
 
+@section('css')
+    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
+    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap4.min.css">
+    <style>
+        .dataTables_wrapper .dataTables_filter {
+            float: right;
+        }
+        .dataTables_wrapper .dataTables_length {
+            float: left;
+        }
+        .dataTables_wrapper .dataTables_paginate {
+            float: right;
+        }
+    </style>
+@stop
+
 @section('js')
-<script>
-    $(document).ready(function() {
-        setTimeout(function() {
-            $('.alert').alert('close');
-        }, 5000);
-    });
-</script>
+    <!-- DataTables JavaScript -->
+    <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+    <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
+    <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
+    <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap4.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            $('#employees-table').DataTable({
+                processing: true,
+                serverSide: true,
+                responsive: true,
+                ajax: "{{ route('employees.datatable') }}",
+                columns: [
+                    { data: 'id', name: 'id' },
+                    { data: 'name', name: 'name' },
+                    { data: 'email', name: 'email' },
+                    { data: 'mobile_number', name: 'mobile_number' },
+                    { data: 'company.company_name', name: 'company.company_name' },
+                    { 
+                        data: 'role_name', 
+                        name: 'role_name',
+                        orderable: true,
+                        searchable: true
+                    },
+                    { 
+                        data: 'status', 
+                        name: 'status',
+                        render: function(data, type, row) {
+                            return data ? 
+                                '<span class="badge badge-success">Active</span>' : 
+                                '<span class="badge badge-danger">Inactive</span>';
+                        }
+                    },
+                    {
+                        data: 'action',
+                        name: 'action',
+                        orderable: false,
+                        searchable: false,
+                        render: function(data, type, row) {
+                            return `
+                                <div class="btn-group" role="group">
+                                    @can('edit employees')
+                                    <a href="/admin/employees/${row.id}/edit" class="btn btn-sm btn-warning" title="Edit">
+                                        <i class="fas fa-edit"></i> Edit
+                                    </a>
+                                    @endcan
+                                    <a href="/admin/employees/${row.id}/download" class="btn btn-sm btn-info" title="Download PDF">
+                                        <i class="fas fa-download"></i> Download
+                                    </a>
+                                </div>
+                            `;
+                        }
+                    }
+                ],
+                order: [[0, 'desc']],
+                pageLength: 10,
+                lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]],
+                language: {
+                    search: "_INPUT_",
+                    searchPlaceholder: "Search employees...",
+                    lengthMenu: "Show _MENU_ entries",
+                    info: "Showing _START_ to _END_ of _TOTAL_ entries",
+                    infoEmpty: "Showing 0 to 0 of 0 entries",
+                    infoFiltered: "(filtered from _MAX_ total entries)",
+                    paginate: {
+                        first: "First",
+                        last: "Last",
+                        next: "Next",
+                        previous: "Previous"
+                    }
+                }
+            });
+
+            // Auto-hide alerts after 5 seconds
+            setTimeout(function() {
+                $('.alert').alert('close');
+            }, 5000);
+        });
+    </script>
 @stop

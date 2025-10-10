@@ -133,11 +133,17 @@
                     @php
                         $userRole = $employee->user->getRoleNames()->first() ?? 'employee';
                     @endphp
-                    <select name="role" class="form-control" required>
-                        <option value="employee" {{ old('role', $userRole) == 'employee' ? 'selected' : '' }}>Employee</option>
-                        <option value="manager" {{ old('role', $userRole) == 'manager' ? 'selected' : '' }}>Manager</option>
-                        <option value="admin" {{ old('role', $userRole) == 'admin' ? 'selected' : '' }}>Admin</option>
-                    </select>
+                    
+    
+    <select name="role" class="form-control" required>
+        <option value="employee" {{ old('role', $userRole) == 'employee' ? 'selected' : '' }}>Employee</option>
+        <option value="manager" {{ old('role', $userRole) == 'manager' ? 'selected' : '' }}>Manager</option>
+        <option value="hr" {{ old('role', $userRole) == 'hr' ? 'selected' : '' }}>HR</option>
+        <option value="supervisor" {{ old('role', $userRole) == 'supervisor' ? 'selected' : '' }}>Supervisor</option>
+        <option value="accountant" {{ old('role', $userRole) == 'accountant' ? 'selected' : '' }}>Accountant</option>
+        <option value="admin" {{ old('role', $userRole) == 'admin' ? 'selected' : '' }}>Admin</option>
+    </select>
+
                 </div>
             </div>
         </div>

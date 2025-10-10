@@ -4,7 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role; // <-- import Spatie Role model
+use Spatie\Permission\Models\Role;
 
 class RoleSeeder extends Seeder
 {
@@ -13,10 +13,17 @@ class RoleSeeder extends Seeder
      */
     public function run(): void
     {
-        $roles = ['admin', 'manager', 'employee'];
+        $roles = [
+            'admin', 
+            'manager', 
+            'employee',
+            'hr',           // New role
+            'supervisor',   // New role  
+            'accountant'    // New role
+        ];
 
         foreach ($roles as $roleName) {
             Role::firstOrCreate(['name' => $roleName]);
+        }
     }
-}
 }

@@ -8,10 +8,11 @@ use App\Models\Company;
 use Illuminate\Support\Facades\Hash;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Concerns\WithValidation;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-class EmployeesImport implements ToCollection, WithHeadingRow
+class EmployeesImport implements ToCollection, WithHeadingRow, WithValidation
 {
     public function collection(Collection $rows)
     {
@@ -124,5 +125,36 @@ class EmployeesImport implements ToCollection, WithHeadingRow
             'success' => $successCount,
             'errors' => $errorCount
         ]);
+    }
+
+    /**
+     * Validation rules for the import
+     */
+    public function rules(): array
+    {
+        return [
+            'name' => 'required|string|max:255',
+            'email' => 'required|email',
+            'mobile_number' => 'nullable|string',
+            'company_id' => 'required|string',
+            'role' => 'nullable|in:admin,manager,employee,hr,supervisor,accountant',
+            'address' => 'nullable|string',
+            'landline_number' => 'nullable|string',
+            'status' => 'nullable|in:0,1',
+        ];
+    }
+
+    /**
+     * Custom validation messages
+     */
+    public function customValidationMessages()
+    {
+        return [
+            'name.required' => 'Name is required in the Excel file',
+            'email.required' => 'Email is required in the Excel file',
+            'email.email' => 'Must be a valid email address',
+            'company_id.required' => 'Company Name is required in the Excel file',
+            'role.in' => 'Role must be one of: admin, manager, employee, hr, supervisor, accountant',
+        ];
     }
 }
