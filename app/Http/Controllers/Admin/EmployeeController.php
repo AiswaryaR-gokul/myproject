@@ -10,6 +10,7 @@ use App\Imports\EmployeesImport;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Hash;
 use Yajra\DataTables\Facades\DataTables;
+use Barryvdh\DomPDF\Facade\Pdf as PDF;
 
 class EmployeeController extends Controller
 {
@@ -185,4 +186,29 @@ class EmployeeController extends Controller
             return redirect()->back()->with('error', 'Error importing employees: ' . $e->getMessage());
         }
     }
+    
+
+public function downloadPdf(Employee $employee)
+{
+    try {
+        // Get the user associated with this employee
+        $user = $employee->user;
+        
+        if (!$user) {
+            return redirect()->back()->with('error', 'User not found for this employee.');
+        }
+
+        // Use the correct view path - admin.profile.pdf
+        $pdf = app('dompdf.wrapper');
+        $pdf->loadView('admin.profile.pdf', [
+            'employee' => $employee,
+            'user' => $user
+        ]);
+
+        return $pdf->download($user->name . '_profile.pdf');
+
+    } catch (\Exception $e) {
+        return redirect()->back()->with('error', 'Error generating PDF: ' . $e->getMessage());
+    }
+}
 }

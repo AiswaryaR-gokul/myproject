@@ -42,11 +42,19 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
 
     // ADD THIS IMPORT ROUTE - FIX FOR THE ERROR
     Route::post('/employees/import', [EmployeeController::class, 'import'])->name('employees.import');
+    // Add this with your other employee routes
+Route::get('/employees/{employee}/download', [EmployeeController::class, 'downloadPdf'])->name('employees.download-pdf');
 
     // Role routes
-    Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
-    Route::get('roles/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit');
-    Route::put('admin/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
+    // Role routes
+Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
+Route::get('/roles/create', [RoleController::class, 'create'])->name('roles.create');
+Route::post('/roles', [RoleController::class, 'store'])->name('roles.store');
+Route::get('/roles/{role}', [RoleController::class, 'show'])->name('roles.show');
+Route::get('/roles/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit');
+Route::put('/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
+Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
+Route::get('/roles/{role}/details', [RoleController::class, 'details'])->name('roles.details');
 
     // Change Password
     Route::get('change-password', [ProfileController::class, 'showChangePasswordForm'])
