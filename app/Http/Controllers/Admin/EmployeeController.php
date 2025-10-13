@@ -142,25 +142,76 @@ class EmployeeController extends Controller
     }
 
     // DataTable for employee listing
-    public function datatable(Request $request)
-    {
-        $employees = Employee::with(['company', 'user.roles'])->select('employees.*');
+// DataTable for employee listing with enhanced columns
+public function datatable(Request $request)
+{
+    $employees = Employee::with(['company', 'user.roles'])->select('employees.*');
 
-        return DataTables::eloquent($employees)
-            ->addColumn('role_name', function($employee) {
-                return $employee->user->getRoleNames()->first() ?? 'N/A';
-            })
-            ->addColumn('action', function($employee) {
-                return ''; // Handled in JavaScript for security
-            })
-            ->filterColumn('role_name', function($query, $keyword) {
-                $query->whereHas('user.roles', function($q) use ($keyword) {
+    return DataTables::eloquent($employees)
+        ->addColumn('user_email', function($employee) {
+            return $employee->user->email ?? 'N/A';
+        })
+        ->addColumn('user_name', function($employee) {
+            return $employee->user->name ?? 'N/A';
+        })
+        ->addColumn('role_name', function($employee) {
+            return $employee->user->getRoleNames()->first() ?? 'N/A';
+        })
+        ->addColumn('department_name', function($employee) {
+            // Safe check for department relationship
+            return $employee->department->name ?? 'N/A';
+        })
+        ->addColumn('designation_name', function($employee) {
+            // Safe check for designation relationship
+            return $employee->designation->name ?? 'N/A';
+        })
+        ->addColumn('formatted_doj', function($employee) {
+            return $employee->doj ? \Carbon\Carbon::parse($employee->doj)->format('M d, Y') : 'N/A';
+        })
+        ->addColumn('formatted_created_at', function($employee) {
+            return $employee->created_at ? $employee->created_at->format('M d, Y h:i A') : 'N/A';
+        })
+        ->addColumn('full_address', function($employee) {
+            $address = $employee->address;
+            return $address ? (strlen($address) > 50 ? substr($address, 0, 50) . '...' : $address) : 'N/A';
+        })
+        ->addColumn('status_badge', function($employee) {
+            return $employee->status ? 
+                '<span class="badge badge-success">Active</span>' : 
+                '<span class="badge badge-danger">Inactive</span>';
+        })
+        ->addColumn('action', function($employee) {
+            return ''; // Handled in JavaScript for security
+        })
+        ->filterColumn('role_name', function($query, $keyword) {
+            $query->whereHas('user.roles', function($q) use ($keyword) {
+                $q->where('name', 'like', "%{$keyword}%");
+            });
+        })
+        ->filterColumn('user_email', function($query, $keyword) {
+            $query->whereHas('user', function($q) use ($keyword) {
+                $q->where('email', 'like', "%{$keyword}%");
+            });
+        })
+        ->filterColumn('department_name', function($query, $keyword) {
+            // Only filter if department relationship exists
+            if (method_exists($query->getModel(), 'department')) {
+                $query->whereHas('department', function($q) use ($keyword) {
                     $q->where('name', 'like', "%{$keyword}%");
                 });
-            })
-            ->rawColumns(['status', 'action'])
-            ->make(true);
-    }
+            }
+        })
+        ->filterColumn('designation_name', function($query, $keyword) {
+            // Only filter if designation relationship exists
+            if (method_exists($query->getModel(), 'designation')) {
+                $query->whereHas('designation', function($q) use ($keyword) {
+                    $q->where('name', 'like', "%{$keyword}%");
+                });
+            }
+        })
+        ->rawColumns(['status_badge', 'action'])
+        ->make(true);
+}
     
     // Import employees from Excel
     public function import(Request $request)

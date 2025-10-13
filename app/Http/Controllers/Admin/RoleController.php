@@ -26,7 +26,7 @@ class RoleController extends Controller
                     });
             })
             ->orderBy('name')
-            ->paginate(10)
+            ->paginate(3)
             ->appends(['search' => $search]);
 
         return view('admin.roles.index', compact('roles', 'search'));
